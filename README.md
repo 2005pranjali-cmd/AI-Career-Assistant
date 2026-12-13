@@ -168,12 +168,28 @@
 
 
 
-**## 📸 Application Screenshots**
+## 📸 Application Screenshots
 
+### Landing Page
+![Landing Page](screenshots/landing%20page.png)
 
+### Login & Register
+![Login Register](screenshots/login%2Fregister.png)
 
-**Screenshots of the application will be added here.**
+### Dashboard
+![Dashboard](screenshots/dashboard.png)
 
+### ATS Score
+![ATS Score](screenshots/ats%20score.png)
+
+### Missing Skills
+![Missing Skills](screenshots/missing%20skills.png)
+
+### AI Learning Roadmap
+![Roadmap](screenshots/roadmap.png)
+
+### Interview Questions
+![Interview Questions](screenshots/interview%20Q.png)
 
 
 **## 🌍 Sustainable Development Goal**
