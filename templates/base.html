@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}AI Career Assistant{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#080b10; --bg-1:#0d131b; --surface:#11181f; --surface-hi:#161f29;
+    --line: rgba(255,255,255,0.07); --line-hi: rgba(0,229,199,0.35);
+    --text-hi:#e9eef3; --text-mid:#93a2b4; --text-low:#5a6b7d;
+    --cyan:#00e5c7; --cyan-dim: rgba(0,229,199,0.14);
+    --amber:#ffb020; --amber-dim: rgba(255,176,32,0.14);
+    --radius-lg: 22px; --radius-md: 14px;
+    --font-display: 'Chakra Petch', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  html{ height:100%; }
+  body{
+    font-family: var(--font-body);
+    background:
+      radial-gradient(circle at 15% 0%, rgba(0,229,199,0.06), transparent 45%),
+      radial-gradient(circle at 100% 20%, rgba(255,176,32,0.04), transparent 40%),
+      var(--bg-0);
+    color: var(--text-hi);
+    display:flex;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:""; position:fixed; inset:0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 42px 42px;
+    -webkit-mask-image: radial-gradient(ellipse at 30% 10%, black 0%, transparent 65%);
+    mask-image: radial-gradient(ellipse at 30% 10%, black 0%, transparent 65%);
+    pointer-events:none; z-index:0;
+  }
+  a{ color:inherit; text-decoration:none; }
+
+  /* ---------- SIDEBAR ---------- */
+  .sidebar{
+    width:240px; flex-shrink:0;
+    background: linear-gradient(180deg, var(--bg-1), var(--bg-0));
+    border-right:1px solid var(--line);
+    padding:28px 18px 0 18px;
+    display:flex; flex-direction:column;
+        position:sticky; top:0; height:100vh; align-self:flex-start;
+    overflow-y:auto; z-index:1;
+  }
+  .brand{ display:flex; align-items:center; gap:10px; padding:6px 10px 32px 10px; }
+  .brand-mark{
+    width:34px; height:34px; border-radius:9px;
+    background: linear-gradient(135deg, var(--cyan), #0a8f7f);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow: 0 0 18px rgba(0,229,199,0.35);
+  }
+  .brand-mark svg{ width:18px; height:18px; }
+  .brand-text{ font-family: var(--font-display); font-weight:600; font-size:12.5px; letter-spacing:0.2px; line-height:1.3; }
+  .brand-text span{ color: var(--cyan); }
+
+  .nav-label{
+    font-size:10.5px; letter-spacing:1.6px; color: var(--text-low);
+    text-transform:uppercase; padding:0 12px; margin: 10px 0 10px 0;
+  }
+  nav{ display:flex; flex-direction:column; gap:4px; }
+  .nav-item{
+    display:flex; align-items:center; gap:12px;
+    padding:11px 12px; border-radius:10px;
+    color: var(--text-mid); font-size:14px; font-weight:500;
+    border:1px solid transparent; transition: all .2s ease;
+  }
+  .nav-item svg{ width:17px; height:17px; flex-shrink:0; opacity:0.85; }
+  .nav-item:hover{ background: var(--surface); color: var(--text-hi); }
+  .nav-item.active{ background: var(--cyan-dim); border-color: var(--line-hi); color: var(--cyan); }
+  .nav-item.active svg{ opacity:1; }
+
+  .sidebar-foot{ margin-top:auto; padding-top:14px; border-top:1px solid var(--line); }
+  .status-line{
+    font-size:10.5px; color: var(--text-low); padding:0 12px; line-height:1.6;
+    padding-bottom:14px; border-bottom:1px solid var(--line); margin-bottom:12px;
+  }
+  .status-dot{
+    display:inline-block; width:6px; height:6px; border-radius:50%;
+    background: var(--cyan); margin-right:6px; box-shadow: 0 0 6px var(--cyan);
+  }
+  .user-card{
+    display:flex; align-items:center; gap:10px;
+    padding:10px 12px; border-radius:10px; background: var(--surface);
+    padding-bottom:20px;
+  }
+  .user-avatar{
+    width:32px; height:32px; border-radius:50%;
+    background: var(--cyan-dim); color: var(--cyan);
+    display:flex; align-items:center; justify-content:center;
+    font-family: var(--font-display); font-size:13px; font-weight:600; flex-shrink:0;
+  }
+  .user-info{ min-width:0; }
+  .user-name{
+    font-size:12.5px; font-weight:600; color: var(--text-hi);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .logout-link{ font-size:11px; color: var(--text-low); }
+  .logout-link:hover{ color: var(--amber); }
+
+  /* ---------- MAIN ---------- */
+  .main{ flex:1; padding:34px 42px 60px 42px; position:relative; z-index:1; min-width:0; }
+  .topbar{ display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px; }
+  .eyebrow{
+    font-family: var(--font-mono); font-size:11.5px; color: var(--cyan);
+    letter-spacing:2px; text-transform:uppercase; margin-bottom:8px; opacity:0.85;
+  }
+  .topbar h1{ font-family: var(--font-display); font-weight:600; font-size:27px; letter-spacing:0.3px; color: var(--text-hi); }
+  .top-actions{ display:flex; align-items:center; gap:14px; }
+  .role-chip{
+    font-family: var(--font-mono); font-size:12px; background: var(--surface);
+    border:1px solid var(--line); padding:9px 14px; border-radius:100px;
+    color: var(--text-mid); display:flex; align-items:center; gap:8px;
+  }
+  .role-chip b{ color: var(--text-hi); font-weight:600; }
+  .profile{
+    width:42px; height:42px; border-radius:50%; background: var(--surface);
+    border:1px solid var(--line); display:flex; align-items:center; justify-content:center;
+    font-family: var(--font-display); font-size:14px; color: var(--cyan);
+  }
+
+  /* ---------- SHARED: buttons, cards, bars ---------- */
+  .btn{
+    font-family: var(--font-body); font-weight:600; font-size:13.5px; border:none;
+    cursor:pointer; display:inline-flex; align-items:center; gap:8px; transition: all .2s ease;
+  }
+  .btn-primary{ background: var(--cyan); color:#031311; padding:12px 22px; border-radius:11px; }
+  .btn-primary:hover{ box-shadow: 0 0 22px rgba(0,229,199,0.4); transform: translateY(-1px); }
+  .btn-ghost{ background:transparent; color: var(--text-mid); border:1px solid var(--line); padding:11px 20px; border-radius:11px; }
+  .btn-ghost:hover{ color: var(--text-hi); border-color: var(--text-low); }
+
+  .section-label{
+    font-family: var(--font-mono); font-size:11px; letter-spacing:1.8px;
+    text-transform:uppercase; color: var(--text-low); margin:38px 0 16px 2px;
+  }
+  .cards{ display:grid; grid-template-columns: repeat(4, 1fr); gap:20px; }
+  .card{
+    background: var(--surface); border:1px solid var(--line); border-radius: var(--radius-md);
+    padding:24px 22px; position:relative; overflow:hidden;
+    transition: transform .3s ease, border-color .3s ease, box-shadow .3s ease;
+    display:block;
+  }
+  .card:hover{ transform: translateY(-5px); border-color: var(--line-hi); box-shadow: 0 12px 30px rgba(0,0,0,0.35), 0 0 20px rgba(0,229,199,0.08); }
+  .card-icon{
+    width:38px; height:38px; border-radius:10px; background: var(--cyan-dim);
+    display:flex; align-items:center; justify-content:center; margin-bottom:18px;
+  }
+  .card-icon svg{ width:18px; height:18px; color: var(--cyan); }
+  .card.warn .card-icon{ background: var(--amber-dim); }
+  .card.warn .card-icon svg{ color: var(--amber); }
+  .card h3{ font-family: var(--font-display); font-size:15.5px; font-weight:600; margin-bottom:6px; color: var(--text-hi); }
+  .card p{ font-size:12.5px; color: var(--text-mid); line-height:1.5; margin-bottom:16px; }
+  .card-stat{ display:flex; align-items:baseline; gap:6px; font-family: var(--font-mono); }
+  .card-stat b{ font-size:20px; color: var(--text-hi); }
+  .card-stat.warn b{ color: var(--amber); }
+  .card-stat span{ font-size:11px; color: var(--text-low); }
+  .bar{ margin-top:12px; height:4px; background: rgba(255,255,255,0.06); border-radius:4px; overflow:hidden; }
+  .bar-fill{ height:100%; background: var(--cyan); border-radius:4px; }
+  .card.warn .bar-fill{ background: var(--amber); }
+
+  {% block extra_style %}{% endblock %}
+
+  @media (max-width: 980px){
+    .cards{ grid-template-columns: repeat(2,1fr); }
+  }
+  @media (max-width: 640px){
+    body{ flex-direction:column; }
+    .sidebar{ width:100%; flex-direction:row; align-items:center; padding:14px 18px; overflow-x:auto; }
+    .brand{ padding:0; }
+    .nav-label{ display:none; }
+    nav{ flex-direction:row; }
+    .sidebar-foot{ display:none; }
+    .main{ padding:26px 20px 40px; }
+    .cards{ grid-template-columns: 1fr; }
+  }
+</style>
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="brand">
+    <div class="brand-mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#031512" stroke-width="2.4" stroke-linecap="round"><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/><circle cx="12" cy="12" r="2.6" fill="#031512" stroke="none"/></svg>
+    </div>
+    <div class="brand-text">AI CAREER<br><span>ASSISTANT</span></div>
+  </div>
+
+  <div class="nav-label">Workspace</div>
+  <nav>
+    <a class="nav-item{% if request.endpoint == 'dashboard' %} active{% endif %}" href="{{ url_for('dashboard') }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      Dashboard
+    </a>
+    <a class="nav-item{% if request.endpoint == 'ats_score' %} active{% endif %}" href="{{ url_for('ats_score') }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.8" fill="currentColor"/></svg>
+      ATS Score
+    </a>
+    <a class="nav-item{% if request.endpoint == 'skill_gap' %} active{% endif %}" href="{{ url_for('skill_gap') }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3a4 4 0 00-4 4v1a3 3 0 000 6v1a4 4 0 004 4"/><path d="M15 3a4 4 0 014 4v1a3 3 0 010 6v1a4 4 0 01-4 4"/></svg>
+      Skill Gap
+    </a>
+    <a class="nav-item{% if request.endpoint == 'roadmap' %} active{% endif %}" href="{{ url_for('roadmap') }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>
+      Roadmap
+    </a>
+      <a class="nav-item{% if request.endpoint == 'interview_questions' %} active{% endif %}" href="{{ url_for('interview_questions') }}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8-1.06 0-2.077-.16-3.02-.457L3 21l1.457-4.98A7.96 7.96 0 013 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+    Interview Prep
+    </a>
+    <a class="nav-item{% if request.endpoint == 'resume_history' %} active{% endif %}" href="{{ url_for('resume_history') }}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 12h6M9 16h6M9 8h1"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg>
+    Resume History
+  </a>
+    <a class="nav-item{% if request.endpoint == 'settings' %} active{% endif %}" href="{{ url_for('settings') }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.34 1.87l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.87-.34 1.7 1.7 0 00-1 1.55V21a2 2 0 11-4 0v-.09a1.7 1.7 0 00-1-1.55 1.7 1.7 0 00-1.87.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.7 1.7 0 00.34-1.87 1.7 1.7 0 00-1.55-1H3a2 2 0 110-4h.09a1.7 1.7 0 001.55-1 1.7 1.7 0 00-.34-1.87l-.06-.06a2 2 0 112.83-2.83l.06.06a1.7 1.7 0 001.87.34H9a1.7 1.7 0 001-1.55V3a2 2 0 114 0v.09a1.7 1.7 0 001 1.55 1.7 1.7 0 001.87-.34l.06-.06a2 2 0 112.83 2.83l-.06.06a1.7 1.7 0 00-.34 1.87V9a1.7 1.7 0 001.55 1H21a2 2 0 110 4h-.09a1.7 1.7 0 00-1.55 1z"/></svg>
+      Settings
+    </a>
+  </nav>
+
+  <div class="sidebar-foot">
+    <div class="status-line">
+      <span class="status-dot"></span>AI engine online<br>
+      v0.1 · MVP build
+    </div>
+    <div class="user-card">
+      <div class="user-avatar">{{ user_name[0]|upper }}</div>
+      <div class="user-info">
+        <div class="user-name">{{ user_name }}</div>
+        <a href="{{ url_for('logout') }}" class="logout-link">Log out</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  {% block content %}{% endblock %}
+</div>
+
+{% block extra_script %}{% endblock %}
+
+</body>
+</html>

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Skill Gap — AI Career Assistant{% endblock %}
+
+{% block extra_style %}
+  .skill-card{
+    background: var(--surface); border:1px solid var(--line); border-radius: var(--radius-md);
+    padding:22px; margin-top:16px;
+  }
+  .skill-card h4{
+    font-family: var(--font-display); font-size:15px; color: var(--amber);
+    text-transform:capitalize; margin-bottom:14px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .skill-row{ display:flex; gap:10px; margin-bottom:8px; font-size:13px; }
+  .skill-row .label{ color: var(--text-low); font-family: var(--font-mono); font-size:11px; text-transform:uppercase; letter-spacing:0.6px; min-width:110px; flex-shrink:0; padding-top:2px; }
+  .skill-row .value{ color: var(--text-mid); line-height:1.5; }
+  .empty-state{ margin-top:30px; text-align:center; color: var(--text-low); font-size:13px; }
+{% endblock %}
+
+{% block content %}
+  <div class="topbar">
+    <div>
+      <div class="eyebrow">// skill gap analysis</div>
+      <h1>Missing Skills</h1>
+    </div>
+    <div class="top-actions">
+      <div class="role-chip">Target role: <b>&nbsp;{{ job_role }}</b></div>
+    </div>
+  </div>
+
+  {% if ai_suggestions.skills %}
+    {% for item in ai_suggestions.skills %}
+    <div class="skill-card">
+      <h4>⚠ {{ item.skill }}</h4>
+      <div class="skill-row"><span class="label">Why it matters</span><span class="value">{{ item.why }}</span></div>
+      <div class="skill-row"><span class="label">Learn from</span><span class="value">{{ item.learn_from }}</span></div>
+      <div class="skill-row"><span class="label">Practice with</span><span class="value">{{ item.project }}</span></div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state">
+      {% if missing_skills %}Upload a resume to see AI suggestions.{% else %}No gaps found — great match for {{ job_role }}!{% endif %}
+    </div>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}ATS Score — AI Career Assistant{% endblock %}
+
+{% block extra_style %}
+  .score-hero{
+    margin-top:30px; border-radius: var(--radius-lg);
+    background: linear-gradient(135deg, var(--surface) 0%, var(--bg-1) 100%);
+    border:1px solid var(--line); padding:36px 40px;
+    display:flex; align-items:center; gap:40px;
+  }
+  .big-score{ font-family: var(--font-mono); font-size:56px; font-weight:600; color: var(--cyan); line-height:1; }
+  .big-score span{ font-size:20px; color: var(--text-low); }
+  .skill-lists{ margin-top:30px; display:grid; grid-template-columns: 1fr 1fr; gap:20px; }
+  .skill-box{ background: var(--surface); border:1px solid var(--line); border-radius: var(--radius-md); padding:22px; }
+  .skill-box h4{ font-family: var(--font-display); font-size:14px; margin-bottom:14px; }
+  .skill-box.found h4{ color: var(--cyan); }
+  .skill-box.missing h4{ color: var(--amber); }
+  .skill-tag{
+    display:inline-block; font-family: var(--font-mono); font-size:12px;
+    padding:6px 12px; border-radius:100px; margin:4px 4px 0 0;
+  }
+  .skill-box.found .skill-tag{ background: var(--cyan-dim); color: var(--cyan); }
+  .skill-box.missing .skill-tag{ background: var(--amber-dim); color: var(--amber); }
+{% endblock %}
+
+{% block content %}
+  <div class="topbar">
+    <div>
+      <div class="eyebrow">// ats breakdown</div>
+      <h1>ATS Score Analysis</h1>
+    </div>
+    <div class="top-actions">
+      <div class="role-chip">Target role: <b>&nbsp;{{ job_role }}</b></div>
+    </div>
+  </div>
+
+  <div class="score-hero">
+    <div class="big-score">{{ score }}<span>/100</span></div>
+    <div>
+      <p style="color:var(--text-mid); font-size:14px; line-height:1.6; max-width:480px;">
+        {% if score >= 80 %}
+          Strong match — your resume covers most of what a {{ job_role }} role screens for.
+        {% elif score >= 50 %}
+          Decent match, but a few key skills are missing from your resume text.
+        {% else %}
+          Your resume is missing several skills this role's screening usually looks for.
+        {% endif %}
+      </p>
+    </div>
+  </div>
+
+  <div class="skill-lists">
+    <div class="skill-box found">
+      <h4>✓ Found in your resume</h4>
+      {% if found_skills %}
+        {% for skill in found_skills %}<span class="skill-tag">{{ skill }}</span>{% endfor %}
+      {% else %}
+        <p style="color:var(--text-low); font-size:12.5px;">No matching skills found yet.</p>
+      {% endif %}
+    </div>
+    <div class="skill-box missing">
+      <h4>⚠ Missing</h4>
+      {% if missing_skills %}
+        {% for skill in missing_skills %}<span class="skill-tag">{{ skill }}</span>{% endfor %}
+      {% else %}
+        <p style="color:var(--text-low); font-size:12.5px;">No gaps — great match!</p>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

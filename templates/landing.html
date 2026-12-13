@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Career Assistant — Resume Analysis & ATS Score Checker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#080b10;
+    --bg-1:#0d131b;
+    --surface:#11181f;
+    --line: rgba(255,255,255,0.07);
+    --line-hi: rgba(0,229,199,0.35);
+    --text-hi:#e9eef3;
+    --text-mid:#93a2b4;
+    --text-low:#5a6b7d;
+    --cyan:#00e5c7;
+    --cyan-dim: rgba(0,229,199,0.14);
+    --amber:#ffb020;
+    --amber-dim: rgba(255,176,32,0.14);
+    --radius-lg: 22px;
+    --radius-md: 12px;
+    --font-display: 'Chakra Petch', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  html,body{ height:100%; }
+
+  body{
+    font-family: var(--font-body);
+    background:
+      radial-gradient(circle at 15% 0%, rgba(0,229,199,0.06), transparent 45%),
+      radial-gradient(circle at 100% 20%, rgba(255,176,32,0.04), transparent 40%),
+      var(--bg-0);
+    color: var(--text-hi);
+    min-height:100vh;
+    position:relative;
+    overflow-x:hidden;
+  }
+
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 42px 42px;
+    -webkit-mask-image: radial-gradient(ellipse at 50% 0%, black 0%, transparent 65%);
+    mask-image: radial-gradient(ellipse at 50% 0%, black 0%, transparent 65%);
+    pointer-events:none;
+    z-index:0;
+  }
+
+  a{ text-decoration:none; color:inherit; }
+
+  /* ---------- FLOATING PARTICLES ---------- */
+  .particles{
+    position:fixed;
+    inset:0;
+    z-index:0;
+    pointer-events:none;
+    overflow:hidden;
+  }
+  .particle{
+    position:absolute;
+    width:3px; height:3px;
+    border-radius:50%;
+    background: var(--cyan);
+    opacity:0.35;
+    box-shadow: 0 0 6px var(--cyan);
+    animation: drift linear infinite;
+  }
+  .particle.amber{ background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+  @keyframes drift{
+    0%{ transform: translateY(0) translateX(0); opacity:0; }
+    10%{ opacity:0.45; }
+    90%{ opacity:0.45; }
+    100%{ transform: translateY(-110vh) translateX(30px); opacity:0; }
+  }
+
+  /* ---------- scroll reveal ---------- */
+  .reveal{
+    opacity:0;
+    transform: translateY(24px);
+    transition: opacity .7s ease, transform .7s ease;
+  }
+  .reveal.in{ opacity:1; transform:translateY(0); }
+
+  /* ---------- NAVBAR ---------- */
+  .navbar{
+    position:sticky;
+    top:0;
+    z-index:20;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:20px 60px;
+    border-bottom:1px solid var(--line);
+    background: rgba(8,11,16,0.72);
+    backdrop-filter: blur(14px);
+  }
+  .brand{ display:flex; align-items:center; gap:10px; }
+  .brand-mark{
+    width:32px; height:32px;
+    border-radius:9px;
+    background: linear-gradient(135deg, var(--cyan), #0a8f7f);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow: 0 0 16px rgba(0,229,199,0.35);
+    position:relative;
+  }
+  .brand-mark::after{
+    content:"";
+    position:absolute; inset:-4px;
+    border-radius:12px;
+    border:1px solid rgba(0,229,199,0.4);
+    animation: pulse-ring 2.4s ease-out infinite;
+  }
+  @keyframes pulse-ring{
+    0%{ transform:scale(0.9); opacity:0.8; }
+    100%{ transform:scale(1.35); opacity:0; }
+  }
+  .brand-mark svg{ width:17px; height:17px; }
+  .brand-text{
+    font-family: var(--font-display);
+    font-weight:600;
+    font-size:12.5px;
+    letter-spacing:0.3px;
+    line-height:1.35;
+  }
+  .brand-text span{ color: var(--cyan); }
+
+  .nav-links{ display:flex; gap:28px; }
+  .nav-links a{ font-size:13px; color: var(--text-mid); transition: color .2s ease; }
+  .nav-links a:hover{ color: var(--cyan); }
+
+  .nav-actions{ display:flex; align-items:center; gap:14px; }
+  .btn{
+    font-family: var(--font-body);
+    font-weight:600;
+    font-size:13.5px;
+    cursor:pointer;
+    border:none;
+    transition: all .2s ease;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+  }
+  .btn-ghost{
+    background:transparent;
+    color: var(--text-mid);
+    border:1px solid var(--line);
+    padding:10px 20px;
+    border-radius:10px;
+  }
+  .btn-ghost:hover{ color: var(--text-hi); border-color: var(--text-low); }
+  .btn-primary{
+    background: var(--cyan);
+    color:#031311;
+    padding:11px 22px;
+    border-radius:10px;
+  }
+  .btn-primary:hover{
+    box-shadow: 0 0 22px rgba(0,229,199,0.4);
+    transform: translateY(-1px);
+  }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position:relative;
+    z-index:1;
+    max-width:760px;
+    margin:0 auto;
+    text-align:center;
+    padding:90px 24px 50px 24px;
+  }
+  .eyebrow{
+    font-family: var(--font-mono);
+    font-size:12px;
+    color: var(--cyan);
+    letter-spacing:2.5px;
+    text-transform:uppercase;
+    margin-bottom:18px;
+    opacity:0.9;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:6px; height:6px;
+    border-radius:50%;
+    background: var(--cyan);
+    box-shadow: 0 0 8px var(--cyan);
+    animation: blink 1.6s ease-in-out infinite;
+  }
+  @keyframes blink{ 50%{ opacity:0.3; } }
+
+  .hero h1{
+    font-family: var(--font-display);
+    font-weight:600;
+    font-size:46px;
+    line-height:1.25;
+    margin-bottom:18px;
+  }
+  .hero h1 span{
+    background: linear-gradient(90deg, var(--cyan), #22c1a8, var(--cyan));
+    background-size:200% auto;
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+    animation: shine 4s linear infinite;
+  }
+  @keyframes shine{ to{ background-position:200% center; } }
+
+  .hero p{
+    color: var(--text-mid);
+    font-size:15.5px;
+    line-height:1.7;
+    max-width:520px;
+    margin:0 auto 34px auto;
+  }
+  .hero-actions{ display:flex; gap:14px; justify-content:center; }
+  .hero-actions .btn-primary{ padding:13px 26px; font-size:14px; }
+  .hero-actions .btn-ghost{ padding:12px 24px; font-size:14px; }
+
+  /* ---------- PREVIEW STRIP ---------- */
+  .preview{
+    position:relative;
+    z-index:1;
+    max-width:920px;
+    margin:60px auto 90px auto;
+    padding:2px;
+    border-radius: calc(var(--radius-lg) + 2px);
+    background: conic-gradient(from var(--angle,0deg), var(--cyan), transparent 30%, transparent 70%, var(--cyan));
+    animation: rotate-border 5s linear infinite;
+  }
+  @property --angle{ syntax:'<angle>'; initial-value:0deg; inherits:false; }
+  @keyframes rotate-border{ to{ --angle:360deg; } }
+
+  .preview-inner{
+    padding:28px;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(135deg, var(--surface), var(--bg-1));
+    display:flex;
+    align-items:center;
+    gap:26px;
+  }
+
+  .preview-gauge{
+    width:100px; height:100px;
+    border-radius:50%;
+    flex-shrink:0;
+    position:relative;
+    background: conic-gradient(var(--cyan) 0deg, var(--cyan) 274deg, rgba(255,255,255,0.06) 274deg, rgba(255,255,255,0.06) 360deg);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .preview-gauge::before{
+    content:"";
+    position:absolute; inset:8px;
+    border-radius:50%;
+    background: var(--bg-1);
+    border:1px solid var(--line);
+  }
+  .preview-gauge span{
+    position:relative; z-index:2;
+    font-family: var(--font-mono);
+    font-size:22px; font-weight:600;
+  }
+  .preview-text{ flex:1; }
+  .preview-text .label{
+    font-family: var(--font-mono);
+    font-size:11px;
+    color: var(--text-low);
+    letter-spacing:1.2px;
+    text-transform:uppercase;
+    margin-bottom:6px;
+  }
+  .preview-text h3{
+    font-family: var(--font-display);
+    font-size:17px;
+    margin-bottom:6px;
+  }
+  .preview-text p{ color: var(--text-mid); font-size:13px; }
+
+  /* ---------- SECTION HEADERS ---------- */
+  .section-label{
+    text-align:center;
+    font-family: var(--font-mono);
+    font-size:11.5px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color: var(--cyan);
+    margin-bottom:12px;
+    position:relative; z-index:1;
+  }
+  .section-title{
+    text-align:center;
+    font-family: var(--font-display);
+    font-weight:600;
+    font-size:28px;
+    margin-bottom:50px;
+    position:relative; z-index:1;
+  }
+
+  /* ---------- FEATURES ---------- */
+  .features{
+    position:relative;
+    z-index:1;
+    max-width:1080px;
+    margin:0 auto;
+    padding:0 24px 100px 24px;
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap:20px;
+  }
+  .feature-card{
+    background: var(--surface);
+    border:1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding:26px 22px;
+    transition: transform .35s ease, border-color .35s ease, box-shadow .35s ease;
+    transform-style: preserve-3d;
+  }
+  .feature-card:hover{
+    transform: translateY(-6px) rotateX(4deg);
+    border-color: var(--line-hi);
+    box-shadow: 0 16px 34px rgba(0,0,0,0.35), 0 0 22px rgba(0,229,199,0.1);
+  }
+  .feature-icon{
+    width:38px; height:38px;
+    border-radius:10px;
+    background: var(--cyan-dim);
+    display:flex; align-items:center; justify-content:center;
+    margin-bottom:16px;
+  }
+  .feature-card.warn .feature-icon{ background: var(--amber-dim); }
+  .feature-icon svg{ width:18px; height:18px; color: var(--cyan); }
+  .feature-card.warn .feature-icon svg{ color: var(--amber); }
+  .feature-card h3{
+    font-family: var(--font-display);
+    font-size:15px;
+    margin-bottom:8px;
+  }
+  .feature-card p{
+    font-size:12.5px;
+    color: var(--text-mid);
+    line-height:1.6;
+  }
+
+  /* ---------- HOW IT WORKS ---------- */
+  .how{
+    position:relative;
+    z-index:1;
+    max-width:1000px;
+    margin:0 auto;
+    padding:0 24px 110px 24px;
+  }
+  .how-track{
+    position:relative;
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap:20px;
+  }
+  .how-track::before{
+    content:"";
+    position:absolute;
+    top:29px; left:8%; right:8%;
+    height:1px;
+    background: repeating-linear-gradient(90deg, var(--line-hi) 0 8px, transparent 8px 16px);
+  }
+  .how-step{ text-align:center; position:relative; }
+  .how-num{
+    width:58px; height:58px;
+    margin:0 auto 18px auto;
+    border-radius:50%;
+    background: var(--bg-1);
+    border:1px solid var(--line-hi);
+    display:flex; align-items:center; justify-content:center;
+    font-family: var(--font-mono);
+    font-size:18px;
+    font-weight:600;
+    color: var(--cyan);
+    position:relative;
+    z-index:1;
+    box-shadow: 0 0 0 6px var(--bg-0);
+  }
+  .how-step h4{
+    font-family: var(--font-display);
+    font-size:14.5px;
+    margin-bottom:8px;
+  }
+  .how-step p{
+    font-size:12px;
+    color: var(--text-mid);
+    line-height:1.6;
+    padding:0 6px;
+  }
+
+  /* ---------- COMPARISON ---------- */
+  .compare{
+    position:relative;
+    z-index:1;
+    max-width:900px;
+    margin:0 auto;
+    padding:0 24px 110px 24px;
+  }
+  .compare-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+  }
+  .compare-card{
+    border-radius: var(--radius-lg);
+    padding:30px 28px;
+    border:1px solid var(--line);
+  }
+  .compare-card.old{ background: var(--bg-1); opacity:0.75; }
+  .compare-card.new{
+    background: linear-gradient(160deg, var(--cyan-dim), var(--surface) 60%);
+    border-color: var(--line-hi);
+  }
+  .compare-card h4{
+    font-family: var(--font-display);
+    font-size:15px;
+    margin-bottom:18px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .compare-list{ list-style:none; display:flex; flex-direction:column; gap:12px; }
+  .compare-list li{
+    font-size:13px;
+    color: var(--text-mid);
+    display:flex; align-items:flex-start; gap:10px;
+    line-height:1.5;
+  }
+  .compare-card.new .compare-list li{ color: var(--text-hi); }
+  .compare-list li svg{ width:15px; height:15px; flex-shrink:0; margin-top:2px; }
+  .compare-card.old .compare-list li svg{ color: var(--text-low); }
+  .compare-card.new .compare-list li svg{ color: var(--cyan); }
+
+  /* ---------- FAQ ---------- */
+  .faq{
+    position:relative;
+    z-index:1;
+    max-width:720px;
+    margin:0 auto;
+    padding:0 24px 110px 24px;
+  }
+  .faq-item{
+    border:1px solid var(--line);
+    border-radius: var(--radius-md);
+    margin-bottom:12px;
+    background: var(--surface);
+    overflow:hidden;
+  }
+  .faq-item summary{
+    padding:18px 22px;
+    cursor:pointer;
+    font-family: var(--font-display);
+    font-size:14px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    list-style:none;
+  }
+  .faq-item summary::-webkit-details-marker{ display:none; }
+  .faq-item summary::after{
+    content:"+";
+    font-size:18px;
+    color: var(--cyan);
+    transition: transform .25s ease;
+    font-family: var(--font-mono);
+  }
+  .faq-item[open] summary::after{ transform: rotate(45deg); }
+  .faq-item .faq-body{
+    padding:0 22px 20px 22px;
+    font-size:13px;
+    color: var(--text-mid);
+    line-height:1.7;
+  }
+
+  /* ---------- FOOTER CTA ---------- */
+  .footer-cta{
+    position:relative;
+    z-index:1;
+    text-align:center;
+    padding:60px 24px 80px 24px;
+    border-top:1px solid var(--line);
+  }
+  .footer-cta h2{
+    font-family: var(--font-display);
+    font-size:24px;
+    margin-bottom:22px;
+  }
+
+  @media (max-width: 900px){
+    .features{ grid-template-columns: repeat(2,1fr); }
+    .how-track{ grid-template-columns: repeat(2,1fr); row-gap:36px; }
+    .how-track::before{ display:none; }
+    .compare-grid{ grid-template-columns:1fr; }
+    .navbar{ padding:16px 20px; }
+    .nav-links{ display:none; }
+    .hero h1{ font-size:32px; }
+    .preview-inner{ flex-direction:column; text-align:center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="particles" id="particles"></div>
+
+<div class="navbar">
+  <div class="brand">
+    <div class="brand-mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#031512" stroke-width="2.4" stroke-linecap="round"><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/><circle cx="12" cy="12" r="2.6" fill="#031512" stroke="none"/></svg>
+    </div>
+    <div class="brand-text">AI CAREER<span> ASSISTANT</span></div>
+  </div>
+  <div class="nav-links">
+    <a href="#how">How it works</a>
+    <a href="#features">Features</a>
+    <a href="#faq">FAQ</a>
+  </div>
+  <div class="nav-actions">
+    <a href="{{ url_for('login') }}" class="btn btn-ghost">Log In</a>
+    <a href="{{ url_for('register') }}" class="btn btn-primary">Get Started</a>
+  </div>
+</div>
+
+<div class="hero reveal in">
+  <div class="eyebrow">resume analysis engine</div>
+  <h1>Know exactly why your <span>resume</span> gets rejected.</h1>
+  <p>Upload your resume, pick a target job role, and get an instant ATS score, missing-skill breakdown, and AI-written fixes — before a recruiter's screening system sees it first.</p>
+  <div class="hero-actions">
+    <a href="{{ url_for('register') }}" class="btn btn-primary">
+      Create Free Account
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+    </a>
+    <a href="{{ url_for('login') }}" class="btn btn-ghost">I already have an account</a>
+  </div>
+</div>
+
+<div class="preview reveal">
+  <div class="preview-inner">
+    <div class="preview-gauge"><span>76</span></div>
+    <div class="preview-text">
+      <div class="label">Sample scan · Backend Developer</div>
+      <h3>This is what you'll see after upload</h3>
+      <p>An ATS score, a list of missing skills for your target role, and AI suggestions to close the gap — all on one dashboard.</p>
+    </div>
+  </div>
+</div>
+
+<div id="how" class="how">
+  <div class="section-label reveal">// how it works</div>
+  <div class="section-title reveal">Four steps to a stronger resume</div>
+
+  <div class="how-track">
+    <div class="how-step reveal">
+      <div class="how-num">01</div>
+      <h4>Choose a role</h4>
+      <p>Pick the job role you're targeting from the list.</p>
+    </div>
+    <div class="how-step reveal">
+      <div class="how-num">02</div>
+      <h4>Upload resume</h4>
+      <p>Drop your PDF or DOCX — parsed in seconds.</p>
+    </div>
+    <div class="how-step reveal">
+      <div class="how-num">03</div>
+      <h4>Get scanned</h4>
+      <p>AI checks it against the role's real requirements.</p>
+    </div>
+    <div class="how-step reveal">
+      <div class="how-num">04</div>
+      <h4>Fix & apply</h4>
+      <p>Follow the suggestions, close the gaps, apply with confidence.</p>
+    </div>
+  </div>
+</div>
+
+<div id="features">
+  <div class="section-label reveal">// what you get</div>
+  <div class="section-title reveal">One scan. Four answers.</div>
+
+  <div class="features">
+    <div class="feature-card reveal">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><rect x="4" y="16" width="16" height="5" rx="1.5"/></svg>
+      </div>
+      <h3>Resume Upload</h3>
+      <p>Drop your PDF or DOCX resume — parsed and read in seconds.</p>
+    </div>
+
+    <div class="feature-card reveal">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.8" fill="currentColor"/></svg>
+      </div>
+      <h3>ATS Score</h3>
+      <p>See how closely your resume matches what screening systems look for.</p>
+    </div>
+
+    <div class="feature-card warn reveal">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3a4 4 0 00-4 4v1a3 3 0 000 6v1a4 4 0 004 4"/><path d="M15 3a4 4 0 014 4v1a3 3 0 010 6v1a4 4 0 01-4 4"/></svg>
+      </div>
+      <h3>Skill Gap</h3>
+      <p>Know exactly which skills your target role expects but your resume doesn't show.</p>
+    </div>
+
+    <div class="feature-card reveal">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>
+      </div>
+      <h3>AI Roadmap</h3>
+      <p>Get a suggested path to close your gaps before you start applying.</p>
+    </div>
+  </div>
+</div>
+
+<div class="compare">
+  <div class="section-label reveal">// why it's different</div>
+  <div class="section-title reveal">Guessing vs. knowing</div>
+
+  <div class="compare-grid">
+    <div class="compare-card old reveal">
+      <h4>❌ Without AI Career Assistant</h4>
+      <ul class="compare-list">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>Applying blind, hoping the resume "sounds fine"</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>No idea which keywords the ATS is even scanning for</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>Finding out about skill gaps only after rejection</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>Generic resume sent to every role</li>
+      </ul>
+    </div>
+    <div class="compare-card new reveal">
+      <h4>✅ With AI Career Assistant</h4>
+      <ul class="compare-list">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>A real ATS score before you hit submit</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>Exact missing skills for your target role</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>AI-written fixes, ready to apply</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>Resume tailored per role, not one-size-fits-all</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div id="faq" class="faq">
+  <div class="section-label reveal">// faq</div>
+  <div class="section-title reveal">Good to know</div>
+
+  <details class="faq-item reveal" open>
+    <summary>Is this free to use?</summary>
+    <div class="faq-body">Yes — creating an account and running a resume scan doesn't cost anything.</div>
+  </details>
+  <details class="faq-item reveal">
+    <summary>What file formats can I upload?</summary>
+    <div class="faq-body">PDF and DOCX resumes are both supported.</div>
+  </details>
+  <details class="faq-item reveal">
+    <summary>How is the ATS score calculated?</summary>
+    <div class="faq-body">It compares your resume's content and keywords against the requirements of your selected target job role.</div>
+  </details>
+  <details class="faq-item reveal">
+    <summary>Is my resume data stored securely?</summary>
+    <div class="faq-body">Your uploaded resumes and analysis history are tied to your account and not shared publicly.</div>
+  </details>
+</div>
+
+<div class="footer-cta reveal">
+  <h2>Ready to see your score?</h2>
+  <a href="{{ url_for('register') }}" class="btn btn-primary">
+    Get Started — It's Free
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+  </a>
+</div>
+
+<script>
+  // floating particles
+  const particleContainer = document.getElementById('particles');
+  const total = 22;
+  for(let i=0;i<total;i++){
+    const p = document.createElement('div');
+    p.className = 'particle' + (Math.random() > 0.75 ? ' amber' : '');
+    const left = Math.random()*100;
+    const size = 2 + Math.random()*3;
+    const duration = 10 + Math.random()*14;
+    const delay = Math.random()*14;
+    p.style.left = left + 'vw';
+    p.style.bottom = '-10px';
+    p.style.width = size + 'px';
+    p.style.height = size + 'px';
+    p.style.animationDuration = duration + 's';
+    p.style.animationDelay = delay + 's';
+    particleContainer.appendChild(p);
+  }
+
+  // scroll reveal
+  const revealEls = document.querySelectorAll('.reveal:not(.in)');
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){
+        entry.target.classList.add('in');
+        io.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.15 });
+  revealEls.forEach(el=>io.observe(el));
+</script>
+
+</body>
+</html>

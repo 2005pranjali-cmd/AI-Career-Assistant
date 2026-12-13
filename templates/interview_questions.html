@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Interview Questions — AI Career Assistant{% endblock %}
+
+{% block extra_style %}
+  /* fallback (server-rendered) list styles */
+  .qa-section{ margin-top:30px; }
+  .qa-section h3{ font-family: var(--font-display); font-size:13px; letter-spacing:1px; text-transform:uppercase; color: var(--cyan); margin-bottom:14px; }
+  .qa-item{ border:1px solid var(--line); border-radius: var(--radius-md); margin-bottom:10px; background: var(--surface); overflow:hidden; }
+  .qa-item summary{ padding:16px 20px; cursor:pointer; font-size:13.5px; font-weight:500; list-style:none; }
+  .qa-item summary::-webkit-details-marker{ display:none; }
+  .qa-answer{ padding:14px 20px 18px 20px; font-size:12.5px; color: var(--text-mid); line-height:1.6; border-top:1px solid var(--line); }
+  .empty-state{ margin-top:30px; text-align:center; color: var(--text-low); font-size:13px; }
+
+  /* React component styles */
+  .ip-toolbar{ margin-top:26px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  .ip-tabs{ display:flex; flex-wrap:wrap; gap:8px; }
+  .ip-tab{
+    font-family: var(--font-mono); font-size:12px; padding:8px 14px; border-radius:100px;
+    background: var(--surface); border:1px solid var(--line); color: var(--text-mid); cursor:pointer;
+  }
+  .ip-tab.active{ background: var(--cyan-dim); border-color: var(--line-hi); color: var(--cyan); }
+  .ip-search{
+    background: var(--bg-0); border:1px solid var(--line); border-radius:100px;
+    padding:9px 16px; color: var(--text-hi); font-size:13px; outline:none; min-width:220px;
+  }
+  .ip-search:focus{ border-color: var(--line-hi); }
+  .ip-count{ margin:18px 0 12px 2px; font-family: var(--font-mono); font-size:11px; color: var(--text-low); letter-spacing:1px; text-transform:uppercase; }
+  .ip-item{ border:1px solid var(--line); border-radius: var(--radius-md); margin-bottom:10px; background: var(--surface); overflow:hidden; }
+  .ip-item.open{ border-color: var(--line-hi); }
+  .ip-q{
+    width:100%; text-align:left; background:none; border:none; color: var(--text-hi);
+    padding:16px 20px; font-size:13.5px; font-weight:500; cursor:pointer; font-family: var(--font-body);
+    display:flex; justify-content:space-between; align-items:center; gap:14px;
+  }
+  .ip-tag{ font-family: var(--font-mono); font-size:10px; color: var(--cyan); text-transform:uppercase; letter-spacing:1px; margin-right:10px; }
+  .ip-icon{ color: var(--cyan); font-family: var(--font-mono); font-size:16px; flex-shrink:0; }
+  .ip-a{ padding:14px 20px 18px 20px; font-size:12.5px; color: var(--text-mid); line-height:1.7; border-top:1px solid var(--line); }
+{% endblock %}
+
+{% block content %}
+  <div class="topbar">
+    <div>
+      <div class="eyebrow">// resume-based prep</div>
+      <h1>Interview Questions</h1>
+    </div>
+    <div class="top-actions">
+      <div class="role-chip">Target role: <b>&nbsp;{{ job_role }}</b></div>
+    </div>
+  </div>
+
+  <!-- React mounts here. The server-rendered list inside is the fallback if React fails to load. -->
+  <div id="react-root">
+    {% if interview_questions.technical %}
+      {% for section, title in [('technical','Technical'),('project_based','Project-Based'),('behavioral','Behavioral')] %}
+      <div class="qa-section">
+        <h3>{{ title }}</h3>
+        {% for qa in interview_questions[section] %}
+        <details class="qa-item">
+          <summary>{{ qa.question }}</summary>
+          <div class="qa-answer">{{ qa.answer }}</div>
+        </details>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">Upload a resume from the Dashboard to generate interview questions.</div>
+    {% endif %}
+  </div>
+{% endblock %}
+
+{% block extra_script %}
+<script>window.QA_DATA = {{ interview_questions|tojson }};</script>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
+{% raw %}
+<script type="text/babel">
+const { useState, useMemo } = React;
+
+const SECTIONS = [
+  { key: "technical", label: "Technical" },
+  { key: "project_based", label: "Project-Based" },
+  { key: "behavioral", label: "Behavioral" },
+];
+
+function QuestionItem({ qa, open, onToggle }) {
+  return (
+    <div className={"ip-item" + (open ? " open" : "")}>
+      <button className="ip-q" onClick={onToggle}>
+        <span><span className="ip-tag">{qa.label}</span>{qa.question}</span>
+        <span className="ip-icon">{open ? "–" : "+"}</span>
+      </button>
+      {open && <div className="ip-a">{qa.answer}</div>}
+    </div>
+  );
+}
+
+function InterviewPrep({ data }) {
+  const [tab, setTab] = useState("all");
+  const [query, setQuery] = useState("");
+  const [openId, setOpenId] = useState(null);
+
+  const allItems = useMemo(
+    () => SECTIONS.flatMap((s) =>
+      (data[s.key] || []).map((qa, i) => ({ ...qa, id: s.key + i, section: s.key, label: s.label }))
+    ),
+    [data]
+  );
+
+  const visible = useMemo(
+    () => allItems.filter((q) =>
+      (tab === "all" || q.section === tab) &&
+      q.question.toLowerCase().includes(query.toLowerCase())
+    ),
+    [allItems, tab, query]
+  );
+
+  if (allItems.length === 0) {
+    return <div className="empty-state">Upload a resume from the Dashboard to generate interview questions.</div>;
+  }
+
+  const tabs = [{ key: "all", label: "All" }, ...SECTIONS];
+
+  return (
+    <div>
+      <div className="ip-toolbar">
+        <div className="ip-tabs">
+          {tabs.map((t) => (
+            <button
+              key={t.key}
+              className={"ip-tab" + (tab === t.key ? " active" : "")}
+              onClick={() => { setTab(t.key); setOpenId(null); }}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <input
+          className="ip-search"
+          placeholder="Search questions..."
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </div>
+
+      <div className="ip-count">{visible.length} of {allItems.length} questions</div>
+
+      {visible.length === 0 && <div className="empty-state">No questions match your search.</div>}
+
+      {visible.map((qa) => (
+        <QuestionItem
+          key={qa.id}
+          qa={qa}
+          open={openId === qa.id}
+          onToggle={() => setOpenId(openId === qa.id ? null : qa.id)}
+        />
+      ))}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("react-root")).render(
+  <InterviewPrep data={window.QA_DATA} />
+);
+</script>
+{% endraw %}
+{% endblock %}

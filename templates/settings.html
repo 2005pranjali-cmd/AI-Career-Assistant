@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Settings — AI Career Assistant{% endblock %}
+
+{% block extra_style %}
+  .settings-box{
+    margin-top:30px; max-width:480px;
+    background: var(--surface); border:1px solid var(--line); border-radius: var(--radius-lg);
+    padding:30px;
+  }
+  .settings-row{ display:flex; justify-content:space-between; padding:14px 0; border-bottom:1px solid var(--line); }
+  .settings-row:last-child{ border-bottom:none; }
+  .settings-row span{ font-size:12.5px; color: var(--text-low); }
+  .settings-row b{ font-size:13.5px; color: var(--text-hi); }
+{% endblock %}
+
+{% block content %}
+  <div class="topbar">
+    <div>
+      <div class="eyebrow">// account</div>
+      <h1>Settings</h1>
+    </div>
+  </div>
+
+  <div class="settings-box">
+    <div class="settings-row"><span>Name</span><b>{{ user_name }}</b></div>
+    <div class="settings-row"><span>Target role</span><b>{{ job_role }}</b></div>
+  </div>
+
+  <div style="margin-top:20px;">
+    <a href="{{ url_for('logout') }}" class="btn btn-ghost">Log out</a>
+  </div>
+{% endblock %}

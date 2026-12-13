@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — AI Career Assistant{% endblock %}
+
+{% block extra_style %}
+  .hero{
+    margin-top:30px; border-radius: var(--radius-lg);
+    background: linear-gradient(135deg, var(--surface) 0%, var(--bg-1) 100%);
+    border:1px solid var(--line); padding:38px 40px;
+    display:grid; grid-template-columns: 1.4fr 1fr; gap:30px; align-items:center;
+    position:relative; overflow:hidden;
+  }
+  .hero::after{
+    content:""; position:absolute; top:-40%; right:-10%; width:420px; height:420px;
+    background: radial-gradient(circle, rgba(0,229,199,0.09), transparent 70%); pointer-events:none;
+  }
+  .hero h2{ font-family: var(--font-display); font-weight:600; font-size:30px; margin-bottom:12px; color: var(--text-hi); }
+  .hero p{ color: var(--text-mid); font-size:14.5px; line-height:1.65; max-width:440px; margin-bottom:24px; }
+  .hero-actions{ display:flex; gap:12px; }
+  .gauge-wrap{ display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; }
+  .gauge{
+    width:190px; height:190px; border-radius:50%; position:relative;
+    display:flex; align-items:center; justify-content:center;
+    background: conic-gradient(var(--cyan) 0deg, var(--cyan) {{ score * 3.6 }}deg, rgba(255,255,255,0.06) {{ score * 3.6 }}deg, rgba(255,255,255,0.06) 360deg);
+  }
+  .gauge::before{ content:""; position:absolute; inset:14px; border-radius:50%; background: var(--bg-1); border:1px solid var(--line); }
+  .gauge-sweep{
+    position:absolute; inset:0; border-radius:50%;
+    background: conic-gradient(from 0deg, rgba(0,229,199,0.55), transparent 26%);
+    animation: sweep 3.2s linear infinite; opacity:0.55; mix-blend-mode: screen;
+  }
+  @keyframes sweep{ to{ transform: rotate(360deg); } }
+  .gauge-inner{ position:relative; z-index:2; text-align:center; }
+  .gauge-score{ font-family: var(--font-mono); font-size:36px; font-weight:600; color: var(--text-hi); line-height:1; }
+  .gauge-score span{ font-size:16px; color: var(--text-low); }
+  .gauge-label{ font-size:10.5px; letter-spacing:1.4px; color: var(--cyan); text-transform:uppercase; margin-top:6px; }
+  .gauge-caption{ margin-top:16px; font-size:12px; color: var(--text-low); font-family: var(--font-mono); }
+  .card-link{ display:block; }
+  @media (max-width: 980px){ .hero{ grid-template-columns: 1fr; } .gauge-wrap{ order:-1; } }
+{% endblock %}
+
+{% block content %}
+  <div class="topbar">
+    <div>
+      <div class="eyebrow">// resume analysis engine</div>
+      <h1>Welcome !! {{ user_name }}</h1>
+    </div>
+    <div class="top-actions">
+      <div class="role-chip">Target role: <b>&nbsp;{{ job_role }}</b></div>
+      <div class="profile">{{ user_name[0]|upper }}</div>
+    </div>
+  </div>
+
+ <div class="hero" id="upload-section">
+  <div>
+    <h2>Your resume, decoded.</h2>
+    <p>Upload a resume and target role to get an ATS-readiness score, a skill-gap breakdown, and AI-generated fixes.</p>
+    <div class="hero-actions" style="flex-direction:column; align-items:flex-start; gap:10px;">
+      <form action="/upload" method="POST" enctype="multipart/form-data">
+        <div style="display:flex; gap:12px; align-items:center;">
+          <input type="file" id="resume" name="resume" accept=".pdf,.docx" hidden onchange="handleFileSelect(this)">
+          <label for="resume" class="btn btn-ghost">Choose Resume</label>
+          <button type="submit" id="scanBtn" class="btn btn-primary" disabled style="opacity:0.4; cursor:not-allowed;">Scan Resume</button>
+        </div>
+        <span id="fileNameLabel" style="display:block; margin-top:8px; font-size:12px; color:var(--text-low); font-family:var(--font-mono);">No file selected</span>
+      </form>
+    </div>
+  </div>
+
+    <div class="gauge-wrap">
+      <div class="gauge">
+        <div class="gauge-sweep"></div>
+        <div class="gauge-inner">
+          <div class="gauge-score">{{ score }}<span>/100</span></div>
+          <div class="gauge-label">ATS Score</div>
+        </div>
+      </div>
+      <div class="gauge-caption">
+        {% if resume_filename %}Last scanned: {{ resume_filename }}{% else %}No resume scanned yet{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label">Analysis Modules</div>
+
+  <div class="cards">
+
+    
+
+    <a class="card-link" href="{{ url_for('ats_score') }}">
+      <div class="card">
+        <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.8" fill="currentColor"/></svg></div>
+        <h3>ATS Score</h3>
+        <p>How closely your resume matches the target role's screening keywords.</p>
+        <div class="card-stat"><b>{{ score }}</b><span>/ 100</span></div>
+        <div class="bar"><div class="bar-fill" style="width:{{ score }}%"></div></div>
+      </div>
+    </a>
+
+    <a class="card-link" href="{{ url_for('skill_gap') }}">
+      <div class="card warn">
+        <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3a4 4 0 00-4 4v1a3 3 0 000 6v1a4 4 0 004 4"/><path d="M15 3a4 4 0 014 4v1a3 3 0 010 6v1a4 4 0 01-4 4"/></svg></div>
+        <h3>Skill Gap</h3>
+        <p>Skills the target role expects that your resume doesn't show yet.</p>
+        <div class="card-stat warn"><b>{{ missing_skills|length }}</b><span>missing skills</span></div>
+      </div>
+    </a>
+
+    <a class="card-link" href="{{ url_for('roadmap') }}">
+      <div class="card">
+        <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></div>
+        <h3>AI Roadmap</h3>
+        <p>A suggested learning path to close your gaps before you apply.</p>
+        <div class="card-stat"><b>{{ missing_skills|length }}</b><span>steps generated</span></div>
+      </div>
+    </a>
+
+    <a class="card-link" href="{{ url_for('interview_questions') }}">
+      <div class="card">
+        <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8-1.06 0-2.077-.16-3.02-.457L3 21l1.457-4.98A7.96 7.96 0 013 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg></div>
+        <h3>Interview Prep</h3>
+        <p>AI-generated interview questions based on your uploaded resume.</p>
+        <div class="card-stat"><b>{{ questions_count }}</b><span>questions ready</span></div>
+      </div>
+    </a>
+  </div>
+</div>
+{% block extra_script %}
+<script>
+function handleFileSelect(input){
+  const label = document.getElementById('fileNameLabel');
+  const scanBtn = document.getElementById('scanBtn');
+  if(input.files.length > 0){
+    label.textContent = "Selected: " + input.files[0].name;
+    label.style.color = "var(--cyan)";
+    scanBtn.disabled = false;
+    scanBtn.style.opacity = "1";
+    scanBtn.style.cursor = "pointer";
+  }
+}
+
+document.querySelector('form[action="/upload"]').addEventListener('submit', function(){
+  const btn = document.getElementById('scanBtn');
+  btn.textContent = "Scanning...";
+  btn.disabled = true;
+  btn.style.opacity = "0.7";
+});
+</script>
+{% endblock %}
+{% endblock %}

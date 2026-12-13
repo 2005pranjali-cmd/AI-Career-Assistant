@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Resume History — AI Career Assistant{% endblock %}
+
+{% block extra_style %}
+  .history-list{ margin-top:30px; display:flex; flex-direction:column; gap:14px; }
+  .history-card{
+    background: var(--surface); border:1px solid var(--line); border-radius: var(--radius-md);
+    padding:20px 24px; display:flex; align-items:center; justify-content:space-between; gap:20px;
+  }
+  .history-left{ display:flex; align-items:center; gap:16px; }
+  .history-icon{
+    width:40px; height:40px; border-radius:10px; background: var(--cyan-dim);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .history-icon svg{ width:18px; height:18px; color: var(--cyan); }
+  .history-name{ font-family: var(--font-display); font-size:14px; margin-bottom:4px; }
+  .history-meta{ font-size:11.5px; color: var(--text-low); font-family: var(--font-mono); }
+  .history-score{ font-family: var(--font-mono); font-size:22px; font-weight:600; color: var(--cyan); }
+  .history-score span{ font-size:12px; color: var(--text-low); }
+  .empty-state{ margin-top:30px; text-align:center; color: var(--text-low); font-size:13px; }
+{% endblock %}
+
+{% block content %}
+  <div class="topbar">
+    <div>
+      <div class="eyebrow">// past uploads</div>
+      <h1>Resume History</h1>
+    </div>
+  </div>
+
+  <div class="history-list">
+    {% if history %}
+      {% for item in history %}
+      <div class="history-card">
+        <div class="history-left">
+          <div class="history-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><rect x="4" y="16" width="16" height="5" rx="1.5"/></svg>
+          </div>
+          <div>
+            <div class="history-name">{{ item.filename }}</div>
+            <div class="history-meta">{{ item.role }} · {{ item.missing_skills|length }} missing skills</div>
+          </div>
+        </div>
+        <div class="history-score">{{ item.score }}<span>/100</span></div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">No resumes uploaded yet — upload one from the Dashboard.</div>
+    {% endif %}
+  </div>
+{% endblock %}

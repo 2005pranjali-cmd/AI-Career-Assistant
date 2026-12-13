@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login — AI Career Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#080b10;
+    --bg-1:#0d131b;
+    --surface:#11181f;
+    --line: rgba(255,255,255,0.07);
+    --line-hi: rgba(0,229,199,0.35);
+    --text-hi:#e9eef3;
+    --text-mid:#93a2b4;
+    --text-low:#5a6b7d;
+    --cyan:#00e5c7;
+    --cyan-dim: rgba(0,229,199,0.14);
+    --amber:#ffb020;
+    --radius-lg: 22px;
+    --radius-md: 12px;
+    --font-display: 'Chakra Petch', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  html,body{ height:100%; }
+
+  body{
+    font-family: var(--font-body);
+    background:
+      radial-gradient(circle at 15% 10%, rgba(0,229,199,0.07), transparent 45%),
+      radial-gradient(circle at 100% 90%, rgba(255,176,32,0.04), transparent 40%),
+      var(--bg-0);
+    color: var(--text-hi);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+    overflow:hidden;
+    padding:24px;
+  }
+
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 42px 42px;
+    -webkit-mask-image: radial-gradient(ellipse at 50% 30%, black 0%, transparent 70%);
+    mask-image: radial-gradient(ellipse at 50% 30%, black 0%, transparent 70%);
+    pointer-events:none;
+  }
+
+  .auth-shell{
+    width:100%;
+    max-width:900px;
+    display:grid;
+    grid-template-columns: 1.1fr 1fr;
+    background: linear-gradient(135deg, var(--surface), var(--bg-1));
+    border:1px solid var(--line);
+    border-radius: var(--radius-lg);
+    overflow:hidden;
+    position:relative;
+    z-index:1;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.45);
+    animation: fadeUp .6s ease both, glow-breathe 4s ease-in-out infinite;
+  }
+
+  /* left panel — brand / scan visual */
+  .panel-left{
+    padding:46px 40px;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    border-right:1px solid var(--line);
+    position:relative;
+  }
+  .panel-left::after{
+    content:"";
+    position:absolute;
+    top:-30%; left:-20%;
+    width:340px; height:340px;
+    background: radial-gradient(circle, rgba(0,229,199,0.10), transparent 70%);
+    pointer-events:none;
+  }
+
+  .brand{ display:flex; align-items:center; gap:10px; }
+  .brand-mark{
+    width:32px; height:32px;
+    border-radius:9px;
+    background: linear-gradient(135deg, var(--cyan), #0a8f7f);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow: 0 0 16px rgba(0,229,199,0.35);
+    flex-shrink:0;
+    position:relative;
+  }
+  .brand-mark::after{
+    content:"";
+    position:absolute; inset:-4px;
+    border-radius:12px;
+    border:1px solid rgba(0,229,199,0.4);
+    animation: pulse-ring 2.4s ease-out infinite;
+  }
+  @keyframes pulse-ring{
+    0%{ transform:scale(0.9); opacity:0.8; }
+    100%{ transform:scale(1.35); opacity:0; }
+  }
+
+  /* ---------- PARTICLES ---------- */
+  .particles{ position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+  .particle{
+    position:absolute; width:3px; height:3px; border-radius:50%;
+    background: var(--cyan); opacity:0.3; box-shadow: 0 0 6px var(--cyan);
+    animation: drift linear infinite;
+  }
+  .particle.amber{ background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+  @keyframes drift{
+    0%{ transform: translateY(0) translateX(0); opacity:0; }
+    10%{ opacity:0.4; } 90%{ opacity:0.4; }
+    100%{ transform: translateY(-110vh) translateX(24px); opacity:0; }
+  }
+
+  /* ---------- LOAD-IN + BREATHING GLOW ---------- */
+  @keyframes fadeUp{
+    from{ opacity:0; transform: translateY(18px); }
+    to{ opacity:1; transform: translateY(0); }
+  }
+  @keyframes glow-breathe{
+    0%,100%{ box-shadow: 0 30px 80px rgba(0,0,0,0.45), 0 0 0 rgba(0,229,199,0); }
+    50%{ box-shadow: 0 30px 80px rgba(0,0,0,0.45), 0 0 40px rgba(0,229,199,0.12); }
+  }
+  .brand-mark svg{ width:17px; height:17px; }
+  .brand-text{
+    font-family: var(--font-display);
+    font-weight:600;
+    font-size:15px;
+    letter-spacing:0.5px;
+  }
+  .brand-text span{ color: var(--cyan); }
+
+  .panel-copy{ margin-top:60px; }
+  .eyebrow{
+    font-family: var(--font-mono);
+    font-size:11px;
+    color: var(--cyan);
+    letter-spacing:2px;
+    text-transform:uppercase;
+    margin-bottom:12px;
+    opacity:0.85;
+  }
+  .panel-copy h2{
+    font-family: var(--font-display);
+    font-weight:600;
+    font-size:27px;
+    line-height:1.3;
+    margin-bottom:14px;
+  }
+  .panel-copy p{
+    color: var(--text-mid);
+    font-size:13.5px;
+    line-height:1.7;
+    max-width:320px;
+  }
+
+  /* mini scan indicator */
+  .mini-scan{
+    margin-top:40px;
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  .mini-gauge{
+    width:52px; height:52px;
+    border-radius:50%;
+    position:relative;
+    background: conic-gradient(var(--cyan) 0deg, var(--cyan) 260deg, rgba(255,255,255,0.08) 260deg, rgba(255,255,255,0.08) 360deg);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .mini-gauge::before{
+    content:"";
+    position:absolute; inset:5px;
+    border-radius:50%;
+    background: var(--bg-1);
+    border:1px solid var(--line);
+  }
+  .mini-gauge span{
+    position:relative; z-index:2;
+    font-family: var(--font-mono);
+    font-size:12px; font-weight:600;
+  }
+  .mini-scan-text{ font-size:11.5px; color: var(--text-low); line-height:1.5; }
+  .mini-scan-text b{ color: var(--text-mid); font-weight:600; }
+
+  /* right panel — form */
+  .panel-right{
+    padding:46px 42px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+  }
+
+  .form-head{ margin-bottom:30px; }
+  .form-head .eyebrow{ margin-bottom:10px; }
+  .form-head h1{
+    font-family: var(--font-display);
+    font-weight:600;
+    font-size:23px;
+    margin-bottom:6px;
+  }
+  .form-head p{ font-size:12.5px; color: var(--text-low); }
+
+  .field{ margin-bottom:18px; }
+  .field label{
+    display:block;
+    font-size:11.5px;
+    letter-spacing:0.6px;
+    text-transform:uppercase;
+    color: var(--text-mid);
+    margin-bottom:8px;
+    font-family: var(--font-mono);
+  }
+  .field input{
+    width:100%;
+    background: var(--bg-0);
+    border:1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding:12px 14px;
+    color: var(--text-hi);
+    font-family: var(--font-body);
+    font-size:14px;
+    outline:none;
+    transition: border-color .2s ease, box-shadow .2s ease;
+  }
+  .field input::placeholder{ color: var(--text-low); }
+  .field input:focus{
+    border-color: var(--line-hi);
+    box-shadow: 0 0 0 3px var(--cyan-dim);
+  }
+
+  .form-foot{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin:-4px 0 24px 0;
+  }
+  .form-foot a{
+    font-size:12px;
+    color: var(--text-low);
+  }
+  .form-foot a:hover{ color: var(--cyan); }
+
+  .btn-primary{
+    width:100%;
+    font-family: var(--font-body);
+    font-weight:600;
+    font-size:14px;
+    background: var(--cyan);
+    color:#031311;
+    border:none;
+    border-radius: var(--radius-md);
+    padding:13px 22px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    transition: all .2s ease;
+  }
+  .btn-primary:hover{
+    box-shadow: 0 0 24px rgba(0,229,199,0.4);
+    transform: translateY(-1px);
+  }
+
+  .switch-line{
+    margin-top:22px;
+    text-align:center;
+    font-size:12.5px;
+    color: var(--text-low);
+  }
+  .switch-line a{ color: var(--cyan); font-weight:600; }
+
+  @media (max-width: 720px){
+    .auth-shell{ grid-template-columns: 1fr; }
+    .panel-left{ display:none; }
+    .panel-right{ padding:38px 26px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="particles" id="particles"></div>
+
+<div class="auth-shell">
+
+  <div class="panel-left">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#031512" stroke-width="2.4" stroke-linecap="round"><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/><circle cx="12" cy="12" r="2.6" fill="#031512" stroke="none"/></svg>
+      </div>
+      <div class="brand-text">AI CAREER<span> ASSISTANT</span></div>
+    </div>
+
+    <div class="panel-copy">
+      <div class="eyebrow">// resume analysis engine</div>
+      <h2>Sign in to see<br>where you stand.</h2>
+      <p>Your resume score, skill gaps, and AI-suggested fixes — picked up right where you left them.</p>
+
+      <div class="mini-scan">
+        <div class="mini-gauge"><span>76</span></div>
+        <div class="mini-scan-text"><b>Last session</b><br>Backend Developer scan</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel-right">
+    <div class="form-head">
+      <div class="eyebrow">// authenticate</div>
+      <h1>Welcome back</h1>
+      <p>Log in to continue your resume analysis</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('login') }}">
+
+      <div class="field">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" placeholder="you@example.com" required>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" placeholder="••••••••" required>
+      </div>
+
+      <div class="form-foot">
+        <span></span>
+        <a href="#">Forgot password?</a>
+      </div>
+
+      <button type="submit" class="btn-primary">
+        Log In
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+      </button>
+    </form>
+
+    <div class="switch-line">
+    Don't have an account? <a href="{{ url_for('register') }}">Sign up</a>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const particleContainer = document.getElementById('particles');
+  for(let i=0;i<16;i++){
+    const p = document.createElement('div');
+    p.className = 'particle' + (Math.random() > 0.75 ? ' amber' : '');
+    p.style.left = (Math.random()*100) + 'vw';
+    p.style.bottom = '-10px';
+    const size = 2 + Math.random()*3;
+    p.style.width = size + 'px';
+    p.style.height = size + 'px';
+    p.style.animationDuration = (10 + Math.random()*14) + 's';
+    p.style.animationDelay = (Math.random()*14) + 's';
+    particleContainer.appendChild(p);
+  }
+</script>
+
+</body>
+</html>
